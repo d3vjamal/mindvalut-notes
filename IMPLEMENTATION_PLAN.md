@@ -74,6 +74,14 @@ Deliverable: a visual interface for managing the knowledge base.
 
 Deliverable: secure, observable production deployment.
 
+## Web sync follow-up
+
+- [ ] Test imports with a renamed title column and verify empty-title handling.
+- [ ] Test Date, Author and Source mappings, including missing email and source.
+- [ ] Verify keyboard access and the progress indicator on the header sync button.
+- [ ] Evaluate an explicit single-note push action. Any automatic push on edit
+  would require a separate opt-in and must preserve user control.
+
 ## Definition of done for MVP
 
 The MVP is complete when a supported MCP client can receive `/save summary`, identify only the current focused topic, call `capture_knowledge`, create a structured Notion page, and return the confirmed page URL. An ambiguous save request must not silently capture the entire conversation.

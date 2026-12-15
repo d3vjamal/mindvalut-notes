@@ -1,7 +1,29 @@
+# Workspace dependencies and build caches
 node_modules/
-.env
+.turbo/
+.vite/
+*.tsbuildinfo
 
+# Local credentials and deployment state
+.env
+.env.*
+!.env.example
+.netlify/
+.aws-sam/
+
+# Build outputs
 .build/
 dist/
-.netlify/
-.env.local
+
+# Lambda bundles belong in .build/ (apps/mcp/package-lambda.sh).
+/index.mjs
+/mindvault-lambda.zip
+
+# Test results and runtime logs
+coverage/
+.nyc_output/
+*.log
+
+# Operating system metadata
+.DS_Store
+Thumbs.db

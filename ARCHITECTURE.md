@@ -127,6 +127,18 @@ Do not store the full conversation unless the user explicitly selected it.
 - `apps/web/convex/notes.ts` reserves a scoped key transactionally and records confirmed page references.
 - Existing MindVault sync remains independent. PostgreSQL is optional future work.
 
+### Web notes and sync
+
+Convex handles web authentication, note storage and HTTP routes. There is no
+separate Express API service. The React app uses Convex actions for Notion
+sync and optional grammar checks. Grammar checks use Groq with a server-side
+`GROQ_API_KEY` and return the correction and error details.
+
+The header sync control shows progress during the same manual sync available
+in Settings. Sync identifies pages by Notion ID, reads the title by property
+type and imports block text for new pages. See [sync behavior](MINDVAULT_SETUP.md#notion-sync)
+for metadata and scheduling. MCP capture uses its own Capture ID and retry logic.
+
 ## 6. Security boundaries
 
 - Never expose a Notion secret to the AI model as a tool argument.

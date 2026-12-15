@@ -17,7 +17,3 @@ export function useAuth() {
     logout: signOut,
   };
 }
-
-export function AuthProvider({ children }) {
-  return children;
-}

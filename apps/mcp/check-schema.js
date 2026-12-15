@@ -1,5 +1,5 @@
 // Read only. Never print settings, credentials, page contents or provider responses.
-import { notionAdapter } from "./notion.js";
+import { captureSchemaIssues, notionAdapter } from "./notion.js";
 
 async function check() {
   const { MYNOTES_API_URL, MYNOTES_API_KEY } = process.env;
@@ -15,13 +15,7 @@ async function check() {
     return "Connect Notion and confirm a destination in MindVault Settings.";
   const db = await notionAdapter(notion).describe();
   const properties = db.properties;
-  if (!properties) return "Database properties unavailable. Check for multiple data sources.";
-  const issues = [];
-  if (!Object.values(properties).some(p => p.type === "title")) issues.push("Missing Title property");
-  for (const [name, type] of Object.entries({ Date: "date", Source: "select", "Capture ID": "rich_text" })) {
-    if (properties[name]?.type !== type)
-      issues.push(`${name} requires ${type}, found ${properties[name]?.type || "no matching property"}`);
-  }
+  const issues = captureSchemaIssues(properties);
   if (issues.length) return issues.join("\n");
   if (!properties.Source.select?.options?.some(o => o.name === "chatgpt"))
     console.warn("Source lacks chatgpt. Add it if the integration cannot create select options.");

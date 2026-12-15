@@ -28,7 +28,9 @@ export async function capture(raw, scope, store, notion) {
         if (reservation.owner) await store.release(key);
         if (denied) return failure("NOTION_PERMISSION_DENIED", "Check the Notion integration and database access.");
         if (error.status === 429) return failure("NOTION_RATE_LIMIT", "Retry later with the same key.");
-        return failure("NOTION_INVALID_REQUEST", "Check the Notion database schema and capture properties.");
+        // Preserve the original failure if the read-only schema check also fails.
+        const hint = await notion.diagnose?.().catch(() => "");
+        return failure("NOTION_INVALID_REQUEST", hint || "Check the Notion database schema and capture properties.");
       }
       return failure("NOTION_UNCONFIRMED", "Write pending or unconfirmed. Retry with identical input to check Notion.");
     }

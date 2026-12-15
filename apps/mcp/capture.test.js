@@ -145,3 +145,25 @@ test("schema inspection only retrieves database metadata", async () => {
   });
   assert.equal((await adapter.describe()).properties.Date.type, "date");
 });
+
+test("Notion validation failure checks column types without repeating the write", async () => {
+  const methods = [];
+  const save = fixture(async (_, { method }) => {
+    methods.push(method);
+    if (method === "POST") return Response.json({ message: "private" }, { status: 400 });
+    return Response.json({ properties: {
+      Subject: { type: "title" }, Date: { type: "date" }, Source: { type: "multi_select" },
+    } });
+  });
+  const result = await save(sample);
+  assert.equal(result.error_code, "NOTION_INVALID_REQUEST");
+  assert.equal(result.message, "“Source” must be Select. Add “Capture ID” as Text.");
+  assert.deepEqual(methods, ["POST", "GET"]);
+});
+
+test("unavailable schema preserves the original sanitized validation failure", async () => {
+  const save = fixture(async () => Response.json({ message: "private" }, { status: 400 }));
+  const result = await save(sample);
+  assert.equal(result.error_code, "NOTION_INVALID_REQUEST");
+  assert.equal(result.message, "Check the Notion database schema and capture properties.");
+});

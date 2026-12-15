@@ -1,3 +1,4 @@
+import { captureSchemaIssues, notionAdapter } from '../../mcp/notion.js';
 import { action, internalAction, internalQuery } from './_generated/server';
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { internal } from './_generated/api';
@@ -269,5 +270,30 @@ export const databases = action({
     } catch {
       throw new Error('Unable to list shared Notion databases');
     }
+  },
+});
+
+
+export const checkDatabase = action({
+  args: {},
+  handler: async (ctx): Promise<{ issues: string[]; syncWarning?: string; sourceWarning?: string }> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error('Sign in first');
+    const { notion } = await ctx.runQuery(internal.user.internalGetSettings, { userId });
+    if (!notion?.enabled || !notion.token || !notion.databaseId)
+      throw new Error('Confirm a Notion destination first');
+    const { properties } = await notionAdapter(notion).describe();
+    const issues = captureSchemaIssues(properties);
+    if (!properties) return { issues };
+    return {
+      issues,
+      ...(properties.Author?.type !== 'rich_text' && {
+        syncWarning: 'For note sync only, set “Author” to Text. ChatGPT capture does not require it.',
+      }),
+      ...(properties.Source?.type === 'select' &&
+        !properties.Source.select?.options?.some((option: { name: string }) => option.name === 'chatgpt') && {
+          sourceWarning: 'Add “chatgpt” to Source if your integration cannot create select options.',
+        }),
+    };
   },
 });

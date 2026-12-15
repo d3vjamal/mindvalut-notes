@@ -13,6 +13,7 @@ During a conversation, the user can say or type:
 - `/save: <text>` — save only the supplied text.
 - `/save summary` — save a concise summary of the current topic.
 - `/save decision` — save the decision, rationale, and action items.
+- `/save full discussion` — explicitly save the whole discussion.
 - `/save with context` — save the selected point plus enough preceding context to make it understandable.
 
 The connected AI assistant interprets the instruction, prepares a bounded capture payload, and calls the MindVault MCP tool. MindVault validates the payload and persists it.
@@ -37,6 +38,8 @@ The connected AI assistant interprets the instruction, prepares a bounded captur
 
 ## Documentation
 
+- [Setup, Notion, MCP clients and deployment](MINDVAULT_SETUP.md)
+- [Product design principles](PRODUCT.md) and [visual design system](DESIGN.md)
 - [Product requirements](PRD.md)
 - [Architecture](ARCHITECTURE.md)
 - [MCP tools and contracts](MCP_TOOLS.md)
@@ -46,6 +49,5 @@ The connected AI assistant interprets the instruction, prepares a bounded captur
 
 MindVault uses the Node.js MCP SDK, Zod, Convex and React.
 ChatGPT is the first target via streaming HTTP behind an authenticated gateway.
-The existing stdio tools remain available. See [setup and acceptance checks](MINDVAULT_SETUP.md).
-Live ChatGPT and Notion verification is pending.
-# mindvalut-notes
+Local clients can use stdio. For temporary Lambda testing and verification,
+see the [setup guide](MINDVAULT_SETUP.md).

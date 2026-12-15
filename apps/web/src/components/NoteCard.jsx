@@ -19,22 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useAction, api } from "../lib/api";
-import { useAuth } from "../context/AuthContext";
-
-const KEEP_COLORS = [
-  { name: "Default", color: "transparent", darkColor: "transparent" },
-  { name: "Red", color: "#f28b82", darkColor: "#5c2b29" },
-  { name: "Orange", color: "#fbbc04", darkColor: "#614a19" },
-  { name: "Yellow", color: "#fff475", darkColor: "#635d19" },
-  { name: "Green", color: "#ccff90", darkColor: "#345920" },
-  { name: "Teal", color: "#a7ffeb", darkColor: "#16504b" },
-  { name: "Blue", color: "#cbf0f8", darkColor: "#2d555e" },
-  { name: "Dark Blue", color: "#aecbfa", darkColor: "#1e3a5f" },
-  { name: "Purple", color: "#d7aefb", darkColor: "#42275e" },
-  { name: "Pink", color: "#fdcfe8", darkColor: "#5b2245" },
-  { name: "Brown", color: "#e6c9a8", darkColor: "#442f19" },
-  { name: "Gray", color: "#e8eaed", darkColor: "#3c3f43" },
-];
+import { NOTE_COLORS, noteBackground } from "../lib/noteColors";
 
 export function NoteCard({
   note,
@@ -48,7 +33,6 @@ export function NoteCard({
 }) {
   const id = note._id ?? note.id;
   const isList = view === "list";
-  const { token } = useAuth();
   const [showLabelPicker, setShowLabelPicker] = useState(false);
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -167,11 +151,7 @@ export function NoteCard({
   return (
     <div
       onClick={() => onEdit(note)}
-      style={{
-        backgroundColor: note.color && note.color !== "transparent" 
-          ? (isDark ? KEEP_COLORS.find(c => c.color === note.color || c.darkColor === note.color)?.darkColor || note.color : note.color)
-          : undefined,
-      }}
+      style={{ backgroundColor: noteBackground(note.color, isDark) }}
       className={`group relative flex flex-col rounded-xl bg-background border border-border shadow-sm hover:shadow-md transition-all duration-200 cursor-default active:scale-[0.985] ${
         isList ? "flex-row items-start gap-6 py-4 px-6" : "min-h-[160px] p-6"
       } ${
@@ -282,7 +262,7 @@ export function NoteCard({
                 onClick={(e) => e.stopPropagation()}
                 className="absolute bottom-10 left-0 z-50 flex flex-wrap gap-1.5 w-40 rounded-xl bg-background shadow-2xl p-2"
               >
-                {KEEP_COLORS.map((c) => (
+                {NOTE_COLORS.map((c) => (
                   <button
                     key={c.name}
                     onClick={(e) => changeColor(e, isDark ? c.darkColor : c.color)}

@@ -9,6 +9,8 @@ export default function NotionConnection({ notion, connectionError }) {
   const connect = useAction(api.notionOAuth.connect);
   const fetchPage = useAction(api.sync.databases);
   const update = useMutation(api.user.updateSettings);
+  const checkDatabase = useAction(api.sync.checkDatabase);
+  const [report, setReport] = useState(null);
   const sync = useAction(api.sync.syncNotion);
   const [items, setItems] = useState(null);
   const [refresh, setRefresh] = useState(0);
@@ -40,6 +42,7 @@ export default function NotionConnection({ notion, connectionError }) {
 
   async function run(task, failure) {
     setBusy(true);
+    setReport(null);
     setError('');
     setMessage('');
     try { await task(); }
@@ -98,6 +101,25 @@ export default function NotionConnection({ notion, connectionError }) {
           <div className="space-y-3 rounded-lg bg-muted p-4 text-sm">
             <p className="break-words font-medium">{notion.enabled ? 'Destination' : 'Paused'} · {current?.name || (items ? 'Saved database unavailable' : 'Loading…')}</p>
             {notion.enabled && <>
+              <div className="space-y-2">
+                <Button variant="outline" disabled={busy} onClick={() => run(async () => {
+                  const result = await checkDatabase({});
+                  setReport({ ...result, id: notion.databaseId });
+                }, 'Could not read the database. Check Notion access and confirm the destination.')}>
+                  Check database
+                </Button>
+                <p className="text-xs text-muted-foreground">Checks column types without reading or syncing notes.</p>
+                {report?.id === notion.databaseId && (
+                  <div role="status" className="space-y-1">
+                    <p className="font-medium">{report.issues.length
+                      ? 'Fix these columns for ChatGPT capture'
+                      : 'ChatGPT capture columns match.'}</p>
+                    {report.issues.map(issue => <p key={issue}>{issue}</p>)}
+                    {report.sourceWarning && <p>{report.sourceWarning}</p>}
+                    {report.syncWarning && <p>{report.syncWarning}</p>}
+                  </div>
+                )}
+              </div>
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="mt-1" disabled={busy || !current && !notion.autoSync}
                   checked={notion.autoSync} onChange={e => save(notion.databaseId, true, e.target.checked)} />

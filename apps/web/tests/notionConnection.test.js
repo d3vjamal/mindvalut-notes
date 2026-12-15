@@ -89,3 +89,27 @@ test('connection identifies missing configuration without disclosing values', as
     }
   }
 });
+
+test('database check reads only the signed-in destination and separates sync requirements', async () => {
+  const { checkDatabase } = await import('../convex/sync');
+  const mock = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ properties: {
+    Name: { type: 'title' }, Date: { type: 'date' },
+    Source: { type: 'select', select: { options: [{ name: 'chatgpt' }] } },
+  } }));
+  try {
+    const runQuery = async (_, args) => {
+      expect(args).toEqual({ userId: 'alice' });
+      return { notion: { token: 'private', databaseId: 'dest', enabled: true } };
+    };
+    await expect(checkDatabase._handler({ auth: { getUserIdentity: async () => null }, runQuery }, {})).rejects.toThrow();
+    const result = await checkDatabase._handler({ auth, runQuery }, {});
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(mock.mock.calls[0][0]).toBe('https://api.notion.com/v1/databases/dest');
+    expect(mock.mock.calls[0][1].method).toBe('GET');
+    expect(result.issues).toEqual(['Add “Capture ID” as Text.']);
+    expect(result.syncWarning).toContain('Author');
+    expect(JSON.stringify(result)).not.toContain('private');
+  } finally {
+    mock.mockRestore();
+  }
+});

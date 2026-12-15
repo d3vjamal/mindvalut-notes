@@ -44,12 +44,26 @@ export function pageBody(database_id, key, title, input) {
   };
 }
 
+export function captureSchemaIssues(properties) {
+  if (!properties) return ["Database properties unavailable. Check for multiple data sources."];
+  const issues = [];
+  if (!Object.values(properties).some(p => p.type === "title")) issues.push("Missing Title property.");
+  for (const [name, type, label] of [
+    ["Date", "date", "Date"], ["Source", "select", "Select"], ["Capture ID", "rich_text", "Text"],
+  ]) {
+    const field = properties[name];
+    if (!field) issues.push(`Add “${name}” as ${label}.`);
+    else if (field.type !== type) issues.push(`“${name}” must be ${label}.`);
+  }
+  return issues;
+}
+
 export function notionAdapter({ databaseId, token }, request = fetch, timeout = 8000) {
   const database = encodeURIComponent(databaseId);
-  async function send(path, body) {
+  async function send(path, body, diagnostic = false) {
     for (let attempt = 0; ; attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeout);
+      const timer = setTimeout(() => controller.abort(), diagnostic ? Math.min(timeout, 2000) : timeout);
       try {
         const res = await request("https://api.notion.com/v1/" + path, {
           method: body === undefined ? "GET" : "POST", signal: controller.signal, redirect: "error",
@@ -58,7 +72,7 @@ export function notionAdapter({ databaseId, token }, request = fetch, timeout = 
         });
         if (res.ok) return await res.json();
         const wait = Number(res.headers.get("retry-after") || 1);
-        if (res.status === 429 && !attempt && wait >= 0 && wait <= 3) {
+        if (!diagnostic && res.status === 429 && !attempt && wait >= 0 && wait <= 3) {
           await new Promise(resolve => setTimeout(resolve, wait * 1000));
           continue;
         }
@@ -67,6 +81,10 @@ export function notionAdapter({ databaseId, token }, request = fetch, timeout = 
     }
   }
   return {
+    async diagnose() {
+      const db = await send("databases/" + database, undefined, true);
+      return captureSchemaIssues(db.properties).join(" ");
+    },
     describe: () => send("databases/" + database),
     create: (key, title, input) => send("pages", pageBody(databaseId, key, title, input)),
     async find(key) {
