@@ -1,0 +1,32 @@
+{
+  "name": "@mindvault/web",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npx concurrently -n convex,vite -c blue,green \"convex dev\" \"vite\"",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@auth/core": "0.37.4",
+    "@convex-dev/auth": "^0.0.92",
+    "@notionhq/client": "^5.21.0",
+    "clsx": "^2.1.1",
+    "convex": "^1.39.1",
+    "dotenv": "^17.4.2",
+    "lucide-react": "^0.441.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-quill": "^2.0.0",
+    "tailwind-merge": "^2.5.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "^0.5.19",
+    "@types/node": "18.19.130",
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.2",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "vite": "^5.4.8"
+  }
+}

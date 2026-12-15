@@ -1,0 +1,17 @@
+[build]
+  base = "."
+  ignore = 'test "$BRANCH" != dev || test "$CONTEXT" = deploy-preview'
+  command = "bun install --frozen-lockfile && cd apps/web && bun run build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  BUN_VERSION = "1.3.12"
+
+[context.dev.environment]
+  VITE_CONVEX_URL = "https://hearty-mallard-303.convex.cloud"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -1,0 +1,143 @@
+# MindVault capture for ChatGPT
+
+## Development website
+
+Push to `dev` to rebuild [MindVault](https://keepforgetting.netlify.app)
+on Netlify. This site tracks the development branch only. The frontend uses
+`hearty-mallard-303.convex.cloud` and the backend is deployed separately
+with `cd apps/web && node_modules/.bin/convex dev --once`.
+Keep OAuth secrets in the development Convex environment. Its `SITE_URL`
+is `https://keepforgetting.netlify.app`. To test workspace authorization,
+use the hosted site so the browser returns to the same origin.
+
+This MVP uses the existing Node MCP server, Convex backend and MindVault settings.
+ChatGPT supplies the selected content. The server has no transcript access.
+The local HTTP listener is a single-account backend for an authenticated gateway.
+
+## Dedicated test setup
+
+1. Install the locked workspace dependencies with `bun install --frozen-lockfile`.
+   Deploy the updated `apps/web/convex` functions and schema to a dedicated development deployment.
+   Point the MindVault web app at that deployment.
+2. Create a single-source Notion test database. Share it with an integration
+   allowed to read and insert content. Configure these properties.
+
+   | Name | Notion type | Use |
+   |---|---|---|
+   | Name | Title | Generated or supplied title |
+   | Date | Date | Capture time |
+   | Source | Select | Include chatgpt and MCP |
+   | Capture ID | Rich text | Retry reconciliation |
+   | Author | Rich text | Existing MindVault sync compatibility |
+
+   Category, tags and optional source URL appear in the Details section.
+   Use Connect Notion in Settings, select the test database and confirm it. Leave scheduled sync off. Manual and scheduled sync can import
+   Notion pages into MindVault. Capture itself stores only hashes and page references in Convex.
+   Existing settings store the integration token in Convex. Migrate it to managed
+   secrets before production.
+3. Generate the test account's MindVault API key. Copy `.env.example` to
+   `apps/mcp/.env`, fill in the deployment site URL and API key, and generate a random
+   gateway secret with at least 32 characters. Keep both credentials server-side.
+   Run `node --env-file=apps/mcp/.env apps/mcp/index.js` with Node 22.
+4. Put an OAuth gateway on the same host in front of the listener. It must provide
+   HTTPS, OAuth discovery and token validation for this resource, restrict access
+   to the test owner, strip incoming X-MindVault-Gateway headers, then set
+   X-MindVault-Gateway to the private shared secret and forward /mcp to
+   http://127.0.0.1:3000/mcp with a loopback Host header. Never expose the listener
+   or share this one-account gateway with other users. The gateway is external.
+5. In ChatGPT developer mode connect the public HTTPS /mcp URL using OAuth and
+   streaming HTTP. See [OpenAI's custom MCP guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+   Verify that only capture_knowledge appears. Local stdio mode retains the six
+   MindVault tools alongside capture_knowledge.
+
+## Acceptance checks
+
+Use synthetic data in a new chat. Give ChatGPT the command instructions from
+[MCP_TOOLS.md](MCP_TOOLS.md) and enable the app. Discuss a weather example,
+then switch to a pagination decision. Ask for `/save summary`. Inspect the proposed
+tool arguments before approval. Only the pagination summary should appear.
+Open the confirmed URL and compare the title, content and source. Replay the same
+arguments and verify a single page. Check `/save: hello world` preserves exactly
+`hello world` as source. An ambiguous request should prompt a question without a call.
+Only `/save full discussion` permits selecting the full discussion.
+
+## Failure and retry behavior
+
+The MCP content limit is configurable from 1 to 60,000 UTF-16 code units.
+The backend hard limit is 60,000. Keep HTTP requests below the SDK JSON body
+limit (100 KB). Notion requests time out after eight seconds. One rate-limit
+retry is allowed for waits up to three seconds. The MCP backend timeout is 25 seconds.
+Identical validated payloads without a key deduplicate per account and database.
+Use a new key for an intentional second copy. On uncertain writes retry the same
+payload and key. The service looks up Capture ID and never blindly repeats creation.
+If a reservation persists with no matching page, an operator must verify the
+original request has stopped and reconcile the reservation before recreating it.
+
+## Local verification
+
+- `node --test apps/mcp/capture.test.js` uses temporary loopback ports and mocked Notion responses.
+- `bun test apps/web/tests/capture.test.js` exercises the Convex route and mutation with a simulated database.
+- `tsc -p apps/web/convex --noEmit` checks the Convex TypeScript project.
+
+## Web sign-in with Notion
+
+1. Create a public OAuth connection in [Notion integrations](https://www.notion.so/my-integrations).
+   Allow read and insert content, plus access to the authorizing user's identity.
+   Email is optional. Register both redirect URIs in the Notion connection.
+   - `https://hearty-mallard-303.convex.site/api/auth/callback/notion` handles sign-in on the current development deployment.
+   - `https://keepforgetting.netlify.app/notion/connected` connects an existing account. Use the exact origin from SITE_URL and route this path to the React app.
+2. In the Convex deployment's environment settings add `AUTH_NOTION_ID` and
+   `AUTH_NOTION_SECRET` from the connection. Set `SITE_URL` to the web app origin
+   where the sign-in started. Keep the secret out of Vite and browser variables.
+   Keep Convex Auth's existing signing keys configured. Leave auth debug logging off.
+3. Deploy the updated Convex functions and web app. Choose **Continue with Notion**
+   and share the test database. Sign-in uses the Notion person ID. An email/password
+   account with the same email remains separate. Sign in by password to reach its notes.
+4. Email users can choose **Connect Notion** in Settings without changing accounts.
+   Complete authorization in the same tab within ten minutes. Settings loads all pages of
+   shared databases. Use **Refresh** if Notion has not indexed a new share yet.
+   Search by name, review the workspace and select **Confirm database**. The app
+   stores the destination and leaves scheduled sync off. Reauthorizing from Settings
+   resets the selection. Multi-source databases appear but cannot be selected because
+   the sync and capture adapters still require a single source. Confirming a destination
+   does not modify its properties. Use the test schema above.
+   Manual sync and optional scheduled sync can transfer existing notes. Signing in
+   alone does not initiate a sync. If access expires, sign in with Notion again.
+   Revoke workspace access from Notion's connection settings when needed.
+
+The Web OAuth client is independent of the ChatGPT MCP gateway. OAuth credentials
+are stored in the existing Convex user settings and excluded from public settings responses.
+
+## AWS Lambda ZIP for temporary ChatGPT testing
+
+Run `bun install --frozen-lockfile` and `sh apps/mcp/package-lambda.sh` from the repo root.
+Upload `.build/mindvault-lambda.zip` to a new Node.js 22 Lambda with handler
+`index.handler`, timeout 30 seconds and 256 MB memory. This entry point is
+independent of the local OAuth gateway. It exposes only capture_knowledge.
+
+For discovery, leave all application variables unset. A Function URL with
+auth type NONE is public and can incur charges. Use buffered responses.
+Append /mcp to the URL without doubling the slash. Add that URL to ChatGPT
+as a custom MCP server with no authentication if your workspace permits it.
+A browser GET returns 405. Tool calls return WRITES_DISABLED by default.
+
+Optional end-to-end testing allows **any caller** to write as the configured
+account for one hour. Use only a disposable account with an isolated test
+database. Set these Lambda variables together under Configuration → Environment variables.
+
+- MYNOTES_API_URL is the Convex site origin, e.g. https://hearty-mallard-303.convex.site
+  for development, without a trailing slash.
+- MYNOTES_API_KEY is generated under MindVault → Settings → MCP Integration
+  for the isolated account. It can grant broader access than this tool.
+- TEST_WRITES_FROM is the current UTC timestamp from `date -u +%FT%TZ`.
+  Writes stop one hour after that timestamp. Clear it to stop earlier.
+
+Delete the public Function URL after testing, remove the variables and rotate
+the test key. Use the OAuth gateway flow for personal or production data.
+
+## Check the selected database without writing
+
+Run `node --env-file=apps/mcp/.env apps/mcp/check-schema.js` with Node 22
+and the same MindVault account key and Convex URL as Lambda. This checks
+the title, Date, Source and Capture ID property types without reading notes.
+A 401 from MindVault means the key was rejected before Notion was contacted.

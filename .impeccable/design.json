@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-05-05T00:00:00.000Z",
+  "title": "Design System: Keep",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Solar Gold",
+        "canonical": "hsl(43 97% 50%)",
+        "tonalRamp": ["#423202", "#7d5f04", "#b98c06", "#fbbd08", "#fcd052", "#fde39c", "#fef1c5", "#fff8e3"]
+      },
+      "secondary": {
+        "role": "secondary",
+        "displayName": "Soft Parchment",
+        "canonical": "hsl(47 94% 94%)",
+        "tonalRamp": ["#423b02", "#7e7004", "#bba506", "#fef9e1", "#fefae7", "#fefbed", "#fffcf3", "#fffef9"]
+      },
+      "neutral-fg": {
+        "role": "neutral",
+        "displayName": "Deep Slate",
+        "canonical": "hsl(225 6% 13%)",
+        "tonalRamp": ["#0b0c0d", "#151719", "#1f2124", "#2a2d32", "#34383e", "#5a616c", "#8c94a1", "#c6cbd2"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Note titles and main headers." },
+      "body": { "displayName": "Body", "purpose": "Primary content and UI labels." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "standard", "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Standard color and background transitions." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action trigger.",
+      "html": "<button class=\"ds-btn-primary\">TAKE A NOTE</button>",
+      "css": ".ds-btn-primary { background: #fbbd08; color: #1f2124; font-weight: 500; border-radius: 0.5rem; padding: 0.5rem 1rem; border: none; font-size: 0.875rem; transition: background 150ms ease-in-out; cursor: pointer; } .ds-btn-primary:hover { background: #e2aa07; }"
+    },
+    {
+      "name": "Note Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The atomic unit of knowledge storage.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">Project Brainstorm</h3><p class=\"ds-card-content\">Initial thoughts on the new architecture...</p></div>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid #dae1e7; border-radius: 0.5rem; padding: 1.5rem; transition: background 150ms; cursor: pointer; } .ds-card:hover { background: #f5f5f5; } .ds-card-title { font-size: 1.125rem; font-weight: 600; color: #1f2124; margin-bottom: 0.5rem; } .ds-card-content { font-size: 0.875rem; color: #1f2124; line-height: 1.5; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Kinetic Archive",
+    "overview": "Keep is designed as a high-velocity environment for capturing and organizing knowledge. It prioritizes the kinetic energy of thoughts—speed of entry, immediate categorization, and fluid reorganization—over static storage. The aesthetic is focused and technical, providing a high-performance workspace that disappears to let the content lead.",
+    "keyCharacteristics": [
+      "Velocity First: UI elements are designed for instant recognition and low-latency interaction.",
+      "Tonal Clarity: Depth is achieved through color layering and tonal shifts rather than structural shadows.",
+      "Utilitarian Precision: Every spacing and alignment choice serves the readability of the user's Second Brain."
+    ],
+    "rules": [
+      { "name": "The 10% Spark Rule", "body": "Solar Gold is used on ≤10% of any surface. Its scarcity is what drives the user's eye to the most important actions.", "section": "colors" },
+      { "name": "The Flat-By-Default Rule", "body": "Surfaces are flat at rest. Elevation is signaled by background color changes, never by drop shadows.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use Solar Gold exclusively for primary actions and active states.",
+      "Do maintain a high information density by using consistent 1rem spacing (md).",
+      "Do use Tonal Layering (Mist Grey backgrounds) to separate different interface sections."
+    ],
+    "donts": [
+      "Don't use heavy drop shadows or 'glassmorphism' effects; keep it flat and crisp.",
+      "Don't use decorative gradients; stick to solid Solar Gold or Deep Slate.",
+      "Don't use border-left 'stripes' as accents; use full borders or background shifts instead."
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 225 6% 13%;
+    --card: 0 0% 100%;
+    --card-foreground: 225 6% 13%;
+    --primary: 45 97% 50%;
+    --primary-foreground: 225 6% 13%;
+    --secondary: 45 97% 96%;
+    --secondary-foreground: 225 6% 13%;
+    --muted: 210 10% 95%;
+    --muted-foreground: 218 5% 44%;
+    --accent: 45 97% 96%;
+    --accent-foreground: 225 6% 13%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 10% 90%;
+    --input: 210 10% 90%;
+    --ring: 45 97% 50%;
+    --radius: 0.5rem;
+  }
+  .dark {
+    --background: 225 6% 13%;
+    --foreground: 0 0% 100%;
+    --card: 225 6% 13%;
+    --card-foreground: 0 0% 100%;
+    --primary: 45 97% 50%;
+    --primary-foreground: 225 6% 13%;
+    --secondary: 45 30% 18%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 225 6% 18%;
+    --muted-foreground: 215 13% 70%;
+    --accent: 45 30% 18%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 6% 22%;
+    --input: 225 6% 22%;
+    --ring: 45 97% 50%;
+  }
+  * { @apply border-border; box-sizing: border-box; }
+  body { @apply bg-background text-foreground antialiased; }
+
+  @keyframes mic-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.25); opacity: 0.7; }
+  }
+  .mic-listening {
+    animation: mic-pulse 1s ease-in-out infinite;
+    color: hsl(var(--destructive)) !important;
+  }
+
+  @keyframes slide {
+    0% { transform: translateX(-100%); }
+    50% { transform: translateX(200%); }
+    100% { transform: translateX(200%); }
+  }
+
+  /* Quill Editor Theming */
+  .ql-toolbar.ql-snow {
+    border: none !important;
+    @apply bg-muted/30 rounded-t-lg !important;
+  }
+  .ql-container.ql-snow {
+    border: none !important;
+    font-family: inherit !important;
+    font-size: 0.875rem !important;
+  }
+  .ql-editor {
+    @apply min-h-[150px] px-4 py-3 border-none !important;
+  }
+  .ql-snow .ql-stroke {
+    @apply stroke-foreground/70 !important;
+  }
+  .ql-snow .ql-fill {
+    @apply fill-foreground/70 !important;
+  }
+  .ql-snow .ql-picker {
+    @apply text-foreground/70 !important;
+  }
+  .ql-snow.ql-toolbar button {
+    @apply hover:bg-black/5 rounded-md !important;
+  }
+  .ql-snow.ql-toolbar button.ql-active {
+    @apply bg-black/10 !important;
+  }
+  .ql-editor.ql-blank::before {
+    @apply text-muted-foreground italic !important;
+  }
+}

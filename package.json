@@ -1,0 +1,14 @@
+{
+  "name": "mindvault-monorepo",
+  "private": true,
+  "packageManager": "bun@1.3.12",
+  "workspaces": ["apps/web", "apps/mcp"],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3"
+  }
+}
