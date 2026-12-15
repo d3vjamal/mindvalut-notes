@@ -72,3 +72,16 @@ test('settings redact credentials and preserve them on database changes', async 
   expect(row.notion.databaseId).toBe('db');
   await expect(updateSettings._handler(ctx, { notion: { ...notion, token: 'replacement' } })).rejects.toThrow();
 });
+
+test('web auth rejects password sign-in and registration', async () => {
+  const { signIn } = await import('../convex/auth');
+  const log = spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    for (const flow of ['signIn', 'signUp']) {
+      await expect(signIn._handler({}, { provider: 'password', params: { flow } }))
+        .rejects.toThrow(/Provider .*password.* is not configured/);
+    }
+  } finally {
+    log.mockRestore();
+  }
+});

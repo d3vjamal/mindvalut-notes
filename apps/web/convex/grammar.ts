@@ -7,12 +7,7 @@ export const check = action({
   },
   handler: async (ctx, { text }) => {
     const apiKey = process.env.GROQ_API_KEY;
-    console.log("[grammar:check] Starting check for text length:", text.length);
-    
-    if (!apiKey) {
-      console.error("[grammar:check] GROQ_API_KEY is missing from environment variables.");
-      throw new Error('GROQ_API_KEY is not set in Convex environment variables.');
-    }
+    if (!apiKey) throw new Error('Grammar check unavailable.');
 
     try {
       const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -50,18 +45,14 @@ If there are no errors, set hasErrors to false and errors to an empty array.`,
         }),
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        console.error("[grammar:check] Groq API error response:", error);
-        throw new Error(`Groq API error: ${error.error?.message || response.statusText}`);
-      }
-
+      if (!response.ok) throw new Error();
       const data = await response.json();
-      console.log("[grammar:check] Success. hasErrors:", data.choices[0].message.content.includes('"hasErrors": true'));
-      return JSON.parse(data.choices[0].message.content);
-    } catch (e: any) {
-      console.error("[grammar:check] Unexpected error:", e);
-      throw e;
+      const { hasErrors, corrected, errors } = JSON.parse(data.choices[0].message.content);
+      if (typeof hasErrors !== 'boolean' || typeof corrected !== 'string' || !Array.isArray(errors))
+        throw new Error();
+      return { hasErrors, corrected, errors };
+    } catch {
+      throw new Error('Grammar check unavailable.');
     }
   },
 });

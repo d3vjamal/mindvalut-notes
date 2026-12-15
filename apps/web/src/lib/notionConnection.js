@@ -9,9 +9,14 @@ export function readConnection(location, history, storage) {
   if (location.pathname !== '/notion/connected') return null;
   const params = new URLSearchParams(location.search);
   history.replaceState(null, '', '/');
-  const saved = storage.getItem(key);
-  storage.removeItem(key);
-  const pending = saved && JSON.parse(saved);
+  let pending;
+  try {
+    const saved = storage.getItem(key);
+    storage.removeItem(key);
+    pending = saved && JSON.parse(saved);
+  } catch {
+    return { error: true };
+  }
   const code = params.get('code');
   if (!pending || pending.expires <= Date.now() || !code || params.get('state') !== pending.state)
     return { error: true };

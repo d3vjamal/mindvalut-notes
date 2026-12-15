@@ -48,9 +48,12 @@ The local HTTP listener is a single-account backend for an authenticated gateway
    where the sign-in started. Keep the secret out of Vite and browser variables.
    Keep Convex Auth's existing signing keys configured. Leave auth debug logging off.
 3. Deploy the updated Convex functions and web app. Choose **Continue with Notion**
-   and share the test database. Sign-in uses the Notion person ID. An email/password
-   account with the same email remains separate. Sign in by password to reach its notes.
-4. Email users can choose **Connect Notion** in Settings without changing accounts.
+   and share the test database. Notion is the only web sign-in provider. First
+   sign-in creates a MindVault account tied to the Notion person ID.
+   Before deployment, plan access for any legacy password users. They cannot
+   sign back in by password after the change. Their records remain separate,
+   even if the Notion email matches. No automatic data migration occurs.
+4. Use **Manage access** in Settings to update the shared pages.
    Complete authorization in the same tab within ten minutes. Settings loads all pages of
    shared databases. Use **Refresh** if Notion has not indexed a new share yet.
    Search by name, review the workspace and select **Confirm database**. The app
@@ -61,6 +64,11 @@ The local HTTP listener is a single-account backend for an authenticated gateway
    Manual sync and optional scheduled sync can transfer existing notes. Signing in
    alone does not initiate a sync. If access expires, sign in with Notion again.
    Revoke workspace access from Notion's connection settings when needed.
+
+The web UI uses fixed messages for failed operations. The database checker
+retains column guidance. For connection failures, verify the Convex variables
+and registered redirect URLs above. Keep credentials and technical errors
+out of user-facing messages.
 
 The Web OAuth client is independent of the ChatGPT MCP gateway. OAuth credentials
 are stored in the existing Convex user settings and excluded from public settings responses.

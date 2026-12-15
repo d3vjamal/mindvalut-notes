@@ -1,3 +1,4 @@
+import ErrorBoundary from './components/ErrorBoundary';
 import { readConnection } from './lib/notionConnection';
 import { api } from './lib/api';
 import { StrictMode, useEffect, useState } from 'react';
@@ -9,7 +10,15 @@ import App from './App';
 import AuthPage from './pages/AuthPage';
 import { useAuth } from './context/AuthContext';
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
+let convex;
+function Workspace() {
+  convex ??= new ConvexReactClient(import.meta.env.VITE_CONVEX_URL);
+  return (
+    <ConvexAuthProvider client={convex}>
+      <Root />
+    </ConvexAuthProvider>
+  );
+}
 
 function AppSkeleton() {
   return (
@@ -67,8 +76,8 @@ function Root() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ConvexAuthProvider client={convex}>
-      <Root />
-    </ConvexAuthProvider>
+    <ErrorBoundary>
+      <Workspace />
+    </ErrorBoundary>
   </StrictMode>
 );

@@ -1,3 +1,4 @@
+import { messages, runAction } from '../lib/uiErrors';
 import NotionConnection from '../components/NotionConnection';
 import { useState } from 'react';
 import { useQuery, useMutation } from 'convex/react';
@@ -9,18 +10,13 @@ export default function SettingsPage({ onBack, connectionError }) {
   const stored = useQuery(api.user.getSettings);
   const generateApiKey = useMutation(api.user.generateApiKey);
 
-  const [apiKey, setApiKey] = useState(null);
+  const [error, setError] = useState('');
 
   const loading = stored === undefined;
-  const currentApiKey = apiKey ?? stored?.apiKey ?? '';
+  const currentApiKey = stored?.apiKey ?? '';
 
   async function handleGenerateKey() {
-    try {
-      const key = await generateApiKey();
-      setApiKey(key);
-    } catch (err) {
-      console.error('[SettingsPage] API key generation failed:', err);
-    }
+    await runAction(() => generateApiKey(), setError, messages.key);
   }
 
   if (loading) return <div className="p-8 text-center">Loading settings...</div>;
@@ -46,11 +42,12 @@ export default function SettingsPage({ onBack, connectionError }) {
             <Field label="API Key">
               <div className="flex gap-2">
                 <Input type="text" readOnly placeholder="Generate a key to get started" value={currentApiKey} />
-                <Button variant="outline" size="icon" onClick={() => navigator.clipboard.writeText(currentApiKey)} disabled={!currentApiKey}>
+                <Button variant="outline" size="icon" aria-label="Copy API key" onClick={() => runAction(() => navigator.clipboard.writeText(currentApiKey), setError, messages.clipboard)} disabled={!currentApiKey}>
                   <Copy size={18} />
                 </Button>
               </div>
             </Field>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button onClick={handleGenerateKey} variant="secondary" className="w-full">
               <Key size={16} />
               {currentApiKey ? 'Regenerate API Key' : 'Generate API Key'}

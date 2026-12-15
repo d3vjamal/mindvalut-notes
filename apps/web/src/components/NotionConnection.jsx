@@ -1,3 +1,4 @@
+import { messages } from '../lib/uiErrors';
 import { useEffect, useState } from 'react';
 import { useAction, useMutation } from 'convex/react';
 import { Check, Database, RefreshCw } from 'lucide-react';
@@ -46,8 +47,8 @@ export default function NotionConnection({ notion, connectionError }) {
     setError('');
     setMessage('');
     try { await task(); }
-    catch (err) {
-      setError(err?.data?.kind === 'notionSetup' ? err.data.message : failure);
+    catch {
+      setError(failure);
     }
     finally { setBusy(false); }
   }
@@ -73,12 +74,12 @@ export default function NotionConnection({ notion, connectionError }) {
           async () => {
             const connection = await connect({});
             if (new URL(connection.url).searchParams.get('redirect_uri') !== window.location.origin + '/notion/connected') {
-              setError('Set SITE_URL in Convex to ' + window.location.origin + ' so Notion returns to this browser session.');
+              setError(messages.connect);
               return;
             }
             beginConnection(connection);
           },
-          'Notion authorization is unavailable. Check the OAuth setup and try again.'
+          messages.connect
         )}>{connected ? 'Manage access' : 'Connect Notion'}</Button>
       </div>
       {connected && <p className="text-xs text-muted-foreground">Reauthorizing pauses sync until you confirm a database again.</p>}
@@ -129,7 +130,7 @@ export default function NotionConnection({ notion, connectionError }) {
                 <Button variant="outline" disabled={busy || !current} onClick={() => run(async () => {
                   const result = await sync({});
                   setMessage(`Sent ${result.notionPush} notes and imported ${result.notionPull} pages.`);
-                }, 'Sync failed. Check database permissions and properties.')}>Sync now</Button>
+                }, messages.sync)}>Sync now</Button>
                 <Button variant="ghost" disabled={busy} onClick={() => save(notion.databaseId, false, false)}>Pause integration</Button>
               </div>
             </>}

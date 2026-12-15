@@ -1,3 +1,4 @@
+import { messages } from './uiErrors';
 import { useState, useCallback, useRef } from 'react';
 import { useAction } from 'convex/react';
 import { api } from '@convex/_generated/api';
@@ -91,8 +92,9 @@ export function useGrammarCheck() {
       try {
         const data = await checkAction({ text });
         if (data.hasErrors) setSuggestion(data);
-      } catch (e) {
-        setError(e.message);
+      } catch {
+        lastCheckedRef.current = '';
+        setError(messages.grammar);
       } finally {
         setChecking(false);
       }

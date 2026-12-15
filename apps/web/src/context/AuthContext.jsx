@@ -11,8 +11,6 @@ export function useAuth() {
     isAuthed: isAuthenticated,
     isLoading,
     email: viewer?.email ?? viewer?.name ?? null,
-    login: ({ email, password, flow = 'signIn' }) =>
-      signIn('password', { email, password, flow }),
     loginWithNotion: () => signIn('notion', { redirectTo: '/?setup=notion' }),
     logout: signOut,
   };

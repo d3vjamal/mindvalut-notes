@@ -59,14 +59,8 @@ function connectionConfig() {
   const id = process.env.AUTH_NOTION_ID?.trim();
   const secret = process.env.AUTH_NOTION_SECRET?.trim();
   const site = process.env.SITE_URL?.trim();
-  const missing = [
-    !id && 'AUTH_NOTION_ID',
-    !secret && 'AUTH_NOTION_SECRET',
-    !site && 'SITE_URL',
-  ].filter(Boolean);
   if (!id || !secret || !site) {
-    throw new ConvexError({ kind: 'notionSetup', message:
-      'Notion needs these Convex environment variables before it can connect — ' + missing.join(', ') + '.' });
+    throw new ConvexError({ kind: 'notionSetup', message: 'Notion connection is unavailable.' });
   }
   try {
     const redirect = new URL('/notion/connected', site);
@@ -74,7 +68,7 @@ function connectionConfig() {
       throw new Error();
     return { id, secret, redirect: redirect.href };
   } catch {
-    throw new ConvexError({ kind: 'notionSetup', message: 'Set SITE_URL in Convex to the web app origin, including https:// or http://.' });
+    throw new ConvexError({ kind: 'notionSetup', message: 'Notion connection is unavailable.' });
   }
 }
 

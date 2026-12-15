@@ -1,3 +1,4 @@
+import { messages } from '../lib/uiErrors';
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -136,10 +137,9 @@ export function NoteCard({
     setGrammarLoading(true);
     try {
       const result = await checkGrammarAction({ text: plainText });
-      setGrammarResult(result);
-    } catch (err) {
-      console.error("Grammar check error:", err);
-      setGrammarResult({ error: `Grammar check failed: ${err.message || "Please try again."}` });
+      setGrammarResult({ hasErrors: result.hasErrors, corrected: result.corrected, errors: result.errors });
+    } catch {
+      setGrammarResult({ error: messages.grammar });
     } finally {
       setGrammarLoading(false);
     }

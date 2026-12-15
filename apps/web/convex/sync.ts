@@ -17,7 +17,7 @@ async function notionFetch(endpoint: string, token: string, method = 'GET', body
   });
   const data = await res.json();
   if (!res.ok) {
-    const err: any = new Error(data.message || res.statusText);
+    const err: any = new Error('Notion request failed.');
     err.status = res.status;
     throw err;
   }
@@ -61,18 +61,7 @@ async function doNotionSync(
   notion: { token: string; databaseId: string; enabled: boolean; autoSync: boolean; lastSync?: number },
 ): Promise<{ notionPush: number; notionPull: number }> {
 
-  // Validate connection first
-  try {
-    await notionFetch(`/databases/${notion.databaseId}`, notion.token);
-  } catch (error: any) {
-    if (error.status === 401) {
-      throw new Error("Invalid Integration Token. Please check your token in Notion Settings.");
-    } else if (error.status === 404) {
-      throw new Error("Database ID not found. Ensure the ID is correct and you have SHARED the database with your integration in Notion.");
-    } else {
-      throw new Error(`Notion API Error: ${error.message}`);
-    }
-  }
+  await notionFetch(`/databases/${notion.databaseId}`, notion.token);
 
   // Push: notes without a notionId
   const allNotes: any[] = await ctx.runQuery(internal.notes.internalList, { userId });
@@ -130,9 +119,7 @@ async function doNotionSync(
         
         // Fetch actual block content from the Notion page
         const content = await fetchPageContent(notionId, notion.token);
-        
-        console.log(`[doNotionSync] Importing new note: "${title}" (${notionId}) - ${content.length} chars`);
-        
+
         await ctx.runMutation(internal.notes.internalCreate, {
           userId,
           title,
@@ -146,7 +133,6 @@ async function doNotionSync(
         const content = await fetchPageContent(notionId, notion.token);
         if (content) {
           await ctx.runMutation(internal.notes.internalUpdate, { id: exists._id, userId, content });
-          console.log(`[doNotionSync] Updated content for "${exists.title}" (${notionId}) - ${content.length} chars`);
         }
       }
     }
@@ -187,8 +173,7 @@ export const syncNotion = action({
       console.log(`[syncNotion] Integration Enabled: ${notion?.enabled}`);
 
       if (!notion || !notion.enabled || !notion.token || !notion.databaseId) {
-        const missing = !notion ? 'No settings found' : !notion.enabled ? 'Integration disabled' : !notion.token ? 'Token missing' : 'Database ID missing';
-        throw new Error(`Notion Sync Not Ready: ${missing}. Connect Notion in Settings and confirm a destination first.`);
+        throw new Error('Notion sync is unavailable.');
       }
     }
 

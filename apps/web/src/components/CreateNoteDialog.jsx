@@ -1,3 +1,4 @@
+import { messages, runAction } from '../lib/uiErrors';
 import { useState, useEffect, useRef } from 'react';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
@@ -134,53 +135,15 @@ export function CreateNoteDialog({ onClose, onCreate, onUpdate, onCopy, onDelete
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [showReminderPicker, showLabelPicker, showMore, showColorPicker]);
 
-  // Use refs to keep track of state for the event listener without triggering re-renders
-  const formRef = useRef(form);
-  const loadingRef = useRef(loading);
-  
-  useEffect(() => { formRef.current = form; }, [form]);
-  useEffect(() => { loadingRef.current = loading; }, [loading]);
-
+  const [saveError, setSaveError] = useState('');
+  const saving = useRef(false);
   useEffect(() => {
-    async function handleClickOutside(event) {
-      if (dialogRef.current && !dialogRef.current.contains(event.target)) {
-        // If pickers are open, we might want to close them instead of submitting
-        // but for now let's follow the user's intent to save on close.
-        if (loadingRef.current) return;
-        
-        const currentForm = formRef.current;
-        if (!currentForm.title && !currentForm.content) { 
-          onClose(); 
-          return; 
-        }
-
-        setLoading(true);
-        try {
-          console.log('[CreateNoteDialog] Auto-saving on click outside...');
-          const reminderVal = currentForm.reminder instanceof Date ? currentForm.reminder.getTime() : currentForm.reminder;
-          const submission = {
-            ...currentForm,
-            reminder: reminderVal ?? undefined,
-          };
-          // Remove null fields that the schema doesn't accept
-          Object.keys(submission).forEach(k => { if (submission[k] === null) delete submission[k]; });
-
-          if (editing) {
-            await onUpdate(note._id ?? note.id, submission);
-          } else {
-            await onCreate(submission);
-          }
-          onClose();
-        } catch (err) {
-          console.error('[CreateNoteDialog] Auto-save failed:', err);
-          setLoading(false);
-        }
-      }
+    function handleClickOutside(event) {
+      if (!saveError && dialogRef.current && !dialogRef.current.contains(event.target)) submit();
     }
-    
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [editing, note, onUpdate, onCreate, onClose]);
+  });
 
   function applyReminder(date) {
     set('reminder')(date);
@@ -220,11 +183,22 @@ export function CreateNoteDialog({ onClose, onCreate, onUpdate, onCopy, onDelete
     document.execCommand('redo');
   }
 
-  async function submit() {
-    if (loading) return;
-    if (!form.title && !form.content) { onClose(); return; }
+  async function finish(task, failure) {
+    if (saving.current) return;
+    saving.current = true;
     setLoading(true);
-    try {
+    setShowMore(false);
+    if (await runAction(task, setSaveError, failure)) onClose();
+    else {
+      saving.current = false;
+      setLoading(false);
+    }
+  }
+
+  function submit() {
+    if (saving.current) return;
+    if (!form.title && !form.content) { onClose(); return; }
+    return finish(async () => {
       // Ensure reminder is a timestamp (number) for Convex, never null
       const reminderVal = form.reminder instanceof Date ? form.reminder.getTime() : form.reminder;
       const submission = {
@@ -238,11 +212,7 @@ export function CreateNoteDialog({ onClose, onCreate, onUpdate, onCopy, onDelete
       } else {
         await onCreate(submission);
       }
-      onClose();
-    } catch (err) {
-      console.error('[CreateNoteDialog] Manual save failed:', err);
-      setLoading(false);
-    }
+    }, messages.save);
   }
 
   const reminderLabel = formatReminderLabel(form.reminder);
@@ -256,6 +226,7 @@ export function CreateNoteDialog({ onClose, onCreate, onUpdate, onCopy, onDelete
         style={{ backgroundColor: noteBackground(form.color, isDark) }}
         className={`w-full max-w-xl rounded-lg bg-background shadow-2xl overflow-hidden ${form.color && form.color !== 'transparent' ? 'text-slate-900 dark:text-slate-100' : ''}`}
       >
+        {saveError && <p role="alert" className="px-4 pt-3 text-sm text-destructive">{saveError}</p>}
         <div className="relative p-4">
           <button
             onClick={() => set('pinned')(!form.pinned)}
@@ -562,7 +533,7 @@ export function CreateNoteDialog({ onClose, onCreate, onUpdate, onCopy, onDelete
                     <div className="my-1.5" />
 
                     <button
-                      onClick={() => { onDelete?.(note?._id ?? note?.id); setShowMore(false); onClose(); }}
+                      onClick={() => finish(() => onDelete(note?._id ?? note?.id), messages.delete)}
                       className="flex w-full items-center gap-3 px-4 py-2 hover:bg-secondary/60 text-left text-destructive"
                     >
                       <Trash2 size={15} className="text-destructive" />
@@ -601,7 +572,7 @@ export function CreateNoteDialog({ onClose, onCreate, onUpdate, onCopy, onDelete
                     </div>
 
                     <button
-                      onClick={() => { onCopy?.({ ...form, _id: note?._id ?? note?.id }); setShowMore(false); onClose(); }}
+                      onClick={() => finish(() => onCopy(form), messages.copy)}
                       className="flex w-full items-center gap-3 px-4 py-2 hover:bg-secondary/60 text-left"
                     >
                       <Copy size={15} className="text-muted-foreground" />
@@ -631,7 +602,7 @@ export function CreateNoteDialog({ onClose, onCreate, onUpdate, onCopy, onDelete
                 <span className="text-xs text-muted-foreground">Edited {editedLabel}</span>
               )}
               <Button variant="ghost" onClick={submit} disabled={loading} className="hover:bg-black/5 h-9">
-                {loading ? 'Saving...' : 'Close'}
+                {loading ? 'Saving...' : saveError ? 'Save note' : 'Close'}
               </Button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { messages, runAction } from "./lib/uiErrors";
 import { useRef, useState, useEffect } from "react";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
@@ -87,7 +88,7 @@ export default function App({ openSettings, connectionError }) {
 
   const createNote = useMutation(api.notes.create);
   const updateNote = useMutation(api.notes.update);
-  const removeNote = useMutation(api.notes.remove);
+  const [actionError, setActionError] = useState("");
   const syncNotion = useAction(api.sync.syncNotion);
 
   const loading = rawNotes === undefined;
@@ -95,11 +96,12 @@ export default function App({ openSettings, connectionError }) {
 
   async function handleGetNotionNotes() {
     if (isSyncing) return;
+    setActionError("");
     setIsSyncing(true);
     try {
       await syncNotion();
-    } catch (err) {
-      console.log(`Sync failed: ${err.message}`);
+    } catch {
+      setActionError(messages.sync);
     } finally {
       setIsSyncing(false);
     }
@@ -146,13 +148,11 @@ export default function App({ openSettings, connectionError }) {
   }
 
   async function handleCreate(note) {
-    console.log("[App] handleCreate:", note);
     await createNote(note);
     setIsCreatingInline(false);
   }
 
   async function handleUpdate(id, data) {
-    console.log("[App] handleUpdate:", id, data);
     await updateNote({ id, ...data });
   }
 
@@ -170,9 +170,17 @@ export default function App({ openSettings, connectionError }) {
     });
   }
 
+  const updateCard = (id, data) => runAction(() => handleUpdate(id, data), setActionError, messages.update);
+  const copyCard = note => runAction(() => handleCopy(note), setActionError, messages.copy);
+  const signOut = () => runAction(logout, setActionError, messages.logout);
+
   function saveLabels(labels) {
+    try {
+      localStorage.setItem("managedLabels", JSON.stringify(labels));
+    } catch {
+      setActionError(messages.labels);
+    }
     setManagedLabels(labels);
-    localStorage.setItem("managedLabels", JSON.stringify(labels));
   }
 
   function createLabel() {
@@ -292,10 +300,10 @@ export default function App({ openSettings, connectionError }) {
                       }
                       onKeyDown={(e) => {
                         if (e.key === "Enter")
-                          renameLabel(label, editingLabel.value);
+                          runAction(() => renameLabel(label, editingLabel.value), setActionError, messages.labels);
                         if (e.key === "Escape") setEditingLabel(null);
                       }}
-                      onBlur={() => renameLabel(label, editingLabel.value)}
+                      onBlur={() => runAction(() => renameLabel(label, editingLabel.value), setActionError, messages.labels)}
                       className="flex-1 rounded border border-primary bg-transparent px-2 py-0.5 text-sm focus:outline-none"
                     />
                   </div>
@@ -328,7 +336,7 @@ export default function App({ openSettings, connectionError }) {
                       <Pencil size={12} />
                     </button>
                     <button
-                      onClick={() => deleteLabel(label)}
+                      onClick={() => runAction(() => deleteLabel(label), setActionError, messages.labels)}
                       className="rounded-full p-1 hover:bg-secondary text-muted-foreground hover:text-destructive"
                       title="Delete label"
                     >
@@ -350,7 +358,7 @@ export default function App({ openSettings, connectionError }) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={logout}
+              onClick={signOut}
               className="mt-3 w-full justify-start px-2"
             >
               <LogOut size={15} /> Sign out
@@ -358,7 +366,7 @@ export default function App({ openSettings, connectionError }) {
           </div>
         ) : (
           <button
-            onClick={logout}
+            onClick={signOut}
             className="flex h-12 w-full items-center justify-center rounded-full text-foreground hover:bg-secondary/50"
           >
             <LogOut size={20} />
@@ -450,6 +458,12 @@ export default function App({ openSettings, connectionError }) {
           </div>
         </div>
       </header>
+      {actionError && (
+        <div role="alert" className="flex items-center justify-center gap-3 bg-destructive/10 p-3 text-sm text-destructive">
+          {actionError}
+          <button aria-label="Dismiss error" onClick={() => setActionError("")}><X size={16} /></button>
+        </div>
+      )}
 
       <div className="flex flex-1 overflow-hidden">
         {sidebar}
@@ -550,9 +564,9 @@ export default function App({ openSettings, connectionError }) {
                           view={view}
                           onDelete={handleDelete}
                           onEdit={openEdit}
-                          onPin={(id, p) => handleUpdate(id, { pinned: p })}
-                          onUpdate={handleUpdate}
-                          onCopy={handleCopy}
+                          onPin={(id, p) => updateCard(id, { pinned: p })}
+                          onUpdate={updateCard}
+                          onCopy={copyCard}
                           allLabels={allLabels}
                         />
                       </div>
@@ -579,9 +593,9 @@ export default function App({ openSettings, connectionError }) {
                               view={view}
                               onDelete={handleDelete}
                               onEdit={openEdit}
-                              onPin={(id, p) => handleUpdate(id, { pinned: p })}
-                              onUpdate={handleUpdate}
-                              onCopy={handleCopy}
+                              onPin={(id, p) => updateCard(id, { pinned: p })}
+                              onUpdate={updateCard}
+                              onCopy={copyCard}
                               allLabels={allLabels}
                             />
                           </div>
@@ -606,9 +620,9 @@ export default function App({ openSettings, connectionError }) {
                           view={view}
                           onDelete={handleDelete}
                           onEdit={openEdit}
-                          onPin={(id, p) => handleUpdate(id, { pinned: p })}
-                          onUpdate={handleUpdate}
-                          onCopy={handleCopy}
+                          onPin={(id, p) => updateCard(id, { pinned: p })}
+                          onUpdate={updateCard}
+                          onCopy={copyCard}
                           allLabels={allLabels}
                         />
                       </div>
@@ -642,6 +656,16 @@ function CreateNoteInline({ onCancel, onCreate }) {
   const [voiceLang, setVoiceLang] = useState("auto");
   const [showLangSelector, setShowLangSelector] = useState(false);
   const containerRef = useRef(null);
+  const [saveError, setSaveError] = useState("");
+  const saving = useRef(false);
+
+  async function submit() {
+    if (saving.current) return;
+    if (!title && !content) return onCancel();
+    saving.current = true;
+    await runAction(() => onCreate({ title, content }), setSaveError, messages.save);
+    saving.current = false;
+  }
 
   const { isListening, toggleListening, detectedLang } = useVoiceDictation(
     (transcript) => {
@@ -662,16 +686,16 @@ function CreateNoteInline({ onCancel, onCreate }) {
         containerRef.current &&
         !containerRef.current.contains(event.target)
       ) {
-        if (title || content) onCreate({ title, content });
-        else onCancel();
+        if (!saveError) submit();
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [title, content, onCreate, onCancel]);
+  }, [title, content, onCreate, onCancel, saveError]);
 
   return (
     <div ref={containerRef} className="p-4">
+      {saveError && <p role="alert" className="mb-2 text-sm text-destructive">{saveError}</p>}
       <input
         autoFocus
         className="w-full border-none bg-transparent px-0 text-lg font-bold placeholder:text-muted-foreground focus:ring-0"
@@ -743,11 +767,9 @@ function CreateNoteInline({ onCancel, onCreate }) {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() =>
-            title || content ? onCreate({ title, content }) : onCancel()
-          }
+          onClick={submit}
         >
-          Close
+          {saveError ? "Retry save" : "Close"}
         </Button>
       </div>
     </div>

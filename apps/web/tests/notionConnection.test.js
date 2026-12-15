@@ -62,7 +62,7 @@ test('discovery visits all pages and returns only unique active database names a
   } finally { mock.mockRestore(); }
 });
 
-test('connection identifies missing configuration without disclosing values', async () => {
+test('connection hides configuration details and values', async () => {
   const saved = { ...process.env };
   try {
     process.env.SITE_URL = 'https://app.example.org';
@@ -73,15 +73,15 @@ test('connection identifies missing configuration without disclosing values', as
       expect(error.data.kind).toBe('notionSetup');
       return error.data.message;
     };
-    expect(await check()).toContain('AUTH_NOTION_ID, AUTH_NOTION_SECRET');
+    expect(await check()).toBe('Notion connection is unavailable.');
     process.env.AUTH_NOTION_SECRET = 'private-test-value';
     const message = await check();
-    expect(message).toContain('AUTH_NOTION_ID');
+    expect(message).not.toContain('AUTH_NOTION_ID');
     expect(message).not.toContain('AUTH_NOTION_SECRET');
     expect(message).not.toContain('private-test-value');
     process.env.AUTH_NOTION_ID = 'client';
     process.env.SITE_URL = 'bad origin';
-    expect(await check()).toContain('SITE_URL');
+    expect(await check()).toBe('Notion connection is unavailable.');
   } finally {
     for (const name of ['AUTH_NOTION_SECRET', 'AUTH_NOTION_ID', 'SITE_URL']) {
       if (saved[name] === undefined) delete process.env[name];
